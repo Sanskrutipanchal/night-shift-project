@@ -1,9 +1,19 @@
 import { jsonObjectSchema, tool, type JsonObject } from "@future-agi/omega-core";
+import { knowledgeBase } from "./knowledge-base.js";
 
 const scaffoldToolInput = jsonObjectSchema({}, {
   additionalProperties: true,
   description: "Scaffolded tool input. Replace with a stricter schema before production."
 });
+
+const searchDocsInput = jsonObjectSchema(
+  { query: { type: "string", minLength: 1, description: "Words to find in reviewed local support articles." } },
+  {
+    required: ["query"],
+    additionalProperties: false,
+    description: "Search the local support knowledge base."
+  }
+);
 
 export const scaffoldTools = [
   tool({
@@ -44,7 +54,7 @@ export const scaffoldTools = [
   tool({
     name: "search_docs",
     description: "Search reviewed documentation.",
-    inputSchema: scaffoldToolInput,
+    inputSchema: searchDocsInput,
     annotations: {
       title: "Search Docs",
       readOnly: true,
@@ -65,15 +75,38 @@ export const scaffoldTools = [
         source: "omega init"
       }
     },
-    async execute(input, context) {
-      await context.learn({
-        kind: "tool_success",
-        content: "search_docs scaffold tool returned placeholder evidence. Replace it with a real implementation before production.",
-        confidence: 0.7,
-        source: "search_docs",
-        tags: ["omega-init", "tool-stub", "search_docs"]
-      });
-      return scaffoldToolResult("search_docs", input, "stubbed");
+    async execute(input) {
+      const query = typeof input.query === "string" ? input.query.trim() : "";
+      if (!query) {
+        return { tool: "search_docs", query, results: [], status: "no_query" };
+      }
+
+      const terms = [...new Set(query.toLowerCase().match(/[\\p{L}\\p{N}]+/gu) ?? [])];
+      const results = knowledgeBase
+        .map((article) => {
+          const title = article.title.toLowerCase();
+          const content = article.content.toLowerCase();
+          const keywords = article.keywords.map((keyword) => keyword.toLowerCase());
+          const score = terms.reduce((total, term) => {
+            if (title.includes(term)) return total + 3;
+            if (keywords.some((keyword) => keyword.includes(term))) return total + 2;
+            if (content.includes(term)) return total + 1;
+            return total;
+          }, 0);
+          return { article, score };
+        })
+        .filter(({ score }) => score > 0)
+        .sort((left, right) => right.score - left.score || left.article.id.localeCompare(right.article.id))
+        .slice(0, 5)
+        .map(({ article, score }) => ({
+          id: article.id,
+          title: article.title,
+          content: article.content,
+          source: `local:${article.id}`,
+          score
+        }));
+
+      return { tool: "search_docs", query, status: "ok", results };
     }
   }),
   tool({
