@@ -14,7 +14,11 @@ type SonarResponse = {
   issues: SonarIssue[];
 };
 
-const host = process.env.SONAR_HOST_URL?.replace(/\/+$/, "");
+let host = process.env.SONAR_HOST_URL?.trim();
+
+while (host?.endsWith("/")) {
+  host = host.slice(0, -1);
+}
 const projectKey = process.env.SONAR_PROJECT_KEY;
 const token = process.env.SONAR_TOKEN;
 
