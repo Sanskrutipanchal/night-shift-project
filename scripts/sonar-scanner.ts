@@ -1,0 +1,57 @@
+type SonarIssue = {
+  key: string;
+  rule: string;
+  severity?: string;
+  component?: string;
+  line?: number;
+  message: string;
+  type?: string;
+  status?: string;
+};
+
+type SonarResponse = {
+  total: number;
+  issues: SonarIssue[];
+};
+
+const host = process.env.SONAR_HOST_URL?.replace(/\/+$/, "");
+const projectKey = process.env.SONAR_PROJECT_KEY;
+const token = process.env.SONAR_TOKEN;
+
+if (!host || !projectKey || !token) {
+  throw new Error("Missing SonarQube configuration. Check your .env file.");
+}
+
+const url = new URL(`${host}/api/issues/search`);
+url.searchParams.set("componentKeys", projectKey);
+url.searchParams.set("p", "1");
+url.searchParams.set("ps", "100");
+
+const response = await fetch(url, {
+  headers: {
+    Authorization: `Bearer ${token}`,
+    Accept: "application/json"
+  }
+});
+
+if (!response.ok) {
+  throw new Error(`SonarQube API returned HTTP ${response.status}. Check token permissions and project access.`);
+}
+
+const data = await response.json() as SonarResponse;
+
+console.log(JSON.stringify({
+  project: projectKey,
+  totalIssues: data.total,
+  retrievedIssues: data.issues.length,
+  issues: data.issues.map(issue => ({
+    key: issue.key,
+    rule: issue.rule,
+    severity: issue.severity,
+    type: issue.type,
+    file: issue.component,
+    line: issue.line,
+    message: issue.message,
+    status: issue.status
+  }))
+}, null, 2));
