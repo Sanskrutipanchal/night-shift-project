@@ -1,0 +1,8 @@
+{
+  "id": "recovery-test",
+  "name": "Recovery Test Agent",
+  "instructions": "Perform a careful, detailed analysis of the My Night Shift project's architecture and explain how its durable execution and restart recovery should work. Do not call tools or perform external actions. Return a clear completion report.",
+  "model": "tirion",
+  "tools": [],
+  "skills": []
+}

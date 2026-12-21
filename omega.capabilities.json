@@ -7,6 +7,83 @@
   },
   "tools": [
     {
+      "name": "sonarcloud_issues",
+      "description": "Read current SonarCloud issues for the project. This tool is read-only.",
+      "inputSchema": {
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "SonarCloud Issues",
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": true,
+        "risk": "low",
+        "approval": {
+          "mode": "never",
+          "reason": "This tool only reads SonarCloud issue data."
+        },
+        "evidence": {
+          "required": true,
+          "kinds": [
+            "content_preview"
+          ],
+          "maxPreviewChars": 1200
+        },
+        "provenance": {
+          "kind": "local",
+          "source": "sonarcloud-api"
+        }
+      },
+      "result": {
+        "source": "sonarcloud-api",
+        "status": "live"
+      }
+    },
+    {
+      "name": "tirion_delegate",
+      "description": "Delegate a restricted code review task to Tirion AI.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "task": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "task"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "Tirion Code Review",
+        "readOnly": false,
+        "destructive": false,
+        "idempotent": false,
+        "risk": "high",
+        "approval": {
+          "mode": "always",
+          "reason": "Delegates work to an external AI agent."
+        },
+        "evidence": {
+          "required": true,
+          "kinds": [
+            "content_preview"
+          ],
+          "maxPreviewChars": 1200
+        },
+        "provenance": {
+          "kind": "local",
+          "source": "tirion-cli"
+        }
+      },
+      "result": {
+        "source": "tirion-cli",
+        "status": "live"
+      }
+    },
+    {
       "name": "approval_request",
       "description": "Create a reviewable approval request before external action.",
       "inputSchema": {
@@ -106,6 +183,50 @@
       },
       "result": {
         "scaffoldStatus": "stubbed"
+      }
+    },
+    {
+      "name": "sonarcloud_sonarcloud_issues",
+      "description": "Fetch unresolved issues from the configured SonarCloud project through the trusted SonarCloud MCP server. Read-only operation.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "title": "SonarCloud MCP Issues",
+        "readOnly": true,
+        "destructive": false,
+        "idempotent": true,
+        "risk": "low",
+        "approval": {
+          "mode": "never",
+          "reason": "This trusted MCP operation only reads SonarCloud issue data."
+        },
+        "evidence": {
+          "required": false,
+          "kinds": [
+            "argument_keys",
+            "content_preview"
+          ],
+          "maxPreviewChars": 2000,
+          "redact": [
+            "authorization",
+            "cookie",
+            "api_key",
+            "token",
+            "secret"
+          ]
+        },
+        "provenance": {
+          "kind": "mcp",
+          "source": "sonarcloud",
+          "operationId": "sonarcloud_issues"
+        }
+      },
+      "result": {
+        "source": "sonarcloud",
+        "status": "live"
       }
     }
   ],

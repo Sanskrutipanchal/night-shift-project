@@ -1,5 +1,7 @@
+import { runTirionPrompt } from "./scripts/tirion-bridge.js";
 import { jsonObjectSchema, tool, type JsonObject } from "@future-agi/omega-core";
 import { knowledgeBase } from "./knowledge-base.js";
+import { fetchSonarIssues } from "./scripts/sonar-client.js";
 
 const scaffoldToolInput = jsonObjectSchema({}, {
   additionalProperties: true,
@@ -16,6 +18,37 @@ const searchDocsInput = jsonObjectSchema(
 );
 
 export const scaffoldTools = [
+  tool({
+    name: "sonarcloud_issues",
+    description: "Read current SonarCloud issues for the project. This tool is read-only.",
+    inputSchema: jsonObjectSchema({}, {
+      additionalProperties: false,
+      description: "No input required."
+    }),
+    annotations: {
+      title: "SonarCloud Issues",
+      readOnly: true,
+      destructive: false,
+      idempotent: true,
+      risk: "low",
+      approval: {
+        mode: "never",
+        reason: "This tool only reads SonarCloud issue data."
+      },
+      evidence: {
+        required: true,
+        kinds: ["content_preview"],
+        maxPreviewChars: 1200
+      },
+      provenance: {
+        kind: "local",
+        source: "sonarcloud-api"
+      }
+    },
+    async execute() {
+      return await fetchSonarIssues();
+    }
+  }),
   tool({
     name: "approval_request",
     description: "Create a reviewable approval request before external action.",
@@ -143,9 +176,61 @@ export const scaffoldTools = [
       });
       return scaffoldToolResult("create_ticket", input, "stubbed");
     }
+    }),
+  tool({
+    name: "tirion_delegate",
+    description: "Delegate a read-only code review task to Tirion AI.",
+    inputSchema: jsonObjectSchema(
+      {
+        task: {
+          type: "string",
+          minLength: 1,
+          description: "Describe the code review task."
+        }
+      },
+      {
+        additionalProperties: false
+      }
+        ),
+    annotations: {
+      title: "Tirion Code Review",
+      readOnly: false,
+      destructive: false,
+      idempotent: false,
+      risk: "high",
+      approval: {
+        mode: "always",
+        reason: "Delegates work to an external AI agent."
+      },
+      evidence: {
+        required: true,
+        kinds: ["content_preview"],
+        maxPreviewChars: 1200
+      },
+      provenance: {
+        kind: "local",
+        source: "tirion-cli"
+      }
+    },
+    async execute(input) {
+      if (typeof input.task !== "string" || !input.task.trim()) {
+        throw new Error("A non-empty review task is required.");
+      }
+
+      const result = await runTirionPrompt(
+        `Perform a read-only code review of this project task: ${input.task}.
+        Do not modify files, execute commands, install packages, or commit changes.
+        Return findings and suggested fixes only.`
+      );
+
+      return {
+        success: result.success,
+        response: result.response,
+        ...(result.sessionId ? { sessionId: result.sessionId } : {})
+      };
+    }
   })
 ];
-
 function scaffoldToolResult(name: string, input: JsonObject, status: string): JsonObject {
   return {
     tool: name,

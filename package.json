@@ -3,9 +3,11 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "tsx quickstart.ts",
+    "mcp:sonar": "node --env-file=.env --import tsx mcp/sonar-server.ts",
+    "start": "node --env-file=.env --import tsx quickstart.ts",
     "typecheck": "tsc --noEmit",
     "scan:sonar": "node --env-file=.env --import tsx scripts/sonar-scanner.ts",
+    "monitor:six-hours": "node --env-file=.env --import tsx scripts/six-hour-monitor.ts",
     "validate": "omega validate --spec omega.agent.json --json",
     "workflow": "omega workflow run omega.workflow.json --input \"hello\" --json",
     "framework": "omega framework check .omega/framework/*/omega.framework.json --json",
@@ -13,7 +15,8 @@
     "prepack": "npm run check:scaffold"
   },
   "dependencies": {
-    "@future-agi/omega-core": "1.4.1"
+    "@future-agi/omega-core": "1.4.1",
+    "@modelcontextprotocol/sdk": "^1.32.3"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",

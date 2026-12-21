@@ -7,3 +7,22 @@ dist/
 .env
 
 .omega/
+
+# Local backups
+*.backup
+*.before-mcp
+*.bak
+
+# Local test output
+runs/
+tirion-cli-help.txt
+tirion-config-schema.txt
+tirion-permissions.txt
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Backup files
+*backup*
+*before-mcp*

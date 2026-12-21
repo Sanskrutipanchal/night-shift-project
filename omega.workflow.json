@@ -130,13 +130,14 @@
             "omegaSchemaVersion": "2026-05-25",
             "omegaSchemaArtifactKind": "agent_spec"
           },
-          "tools": [
+            "tools": [
             "approval_request",
             "search_docs",
-            "create_ticket"
+            "create_ticket",
+            "sonarcloud_issues"
           ],
-          "skills": [
-            "approval-aware-execution"
+        "skills": [
+        "approval-aware-execution"
           ],
           "handoffs": [
             "human-reviewer"
