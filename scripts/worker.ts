@@ -1,95 +1,14 @@
-
 import {
-  OmegaRuntime,
-  ProviderRegistry,
-  SkillRegistry,
-  ToolRegistry,
   FileDurableRunStore,
   DurableRunController,
-  DurableRunWorker,
-  loadOmegaMcpServers,
-  connectOmegaMcpServers,
-  type GuardrailCheck
+  DurableRunWorker
 } from "@future-agi/omega-core";
 
-import { scaffoldTools } from "../tools.js";
-import { scaffoldSkills } from "../skills.js";
-import { TirionModelProvider } from "./tirion-model-provider.js";
+import { createRuntimeSetup } from "./runtime-setup.js";
 
-// Register Tirion.
-const providers = new ProviderRegistry()
-  .register(new TirionModelProvider());
-
-// Register local tools.
-const tools = new ToolRegistry();
-for (const tool of scaffoldTools) {
-  tools.register(tool);
-}
-
-// Register skills.
-const skills = new SkillRegistry();
-for (const skill of scaffoldSkills) {
-  skills.register(skill);
-}
-
-// Connect SonarCloud MCP.
-const configuredServers = await loadOmegaMcpServers();
-
-const sonarServers = configuredServers.filter(
-  server => server.name === "sonarcloud"
-);
-
-if (sonarServers.length === 0) {
-  throw new Error("SonarCloud MCP server is not configured.");
-}
-
-const mcp = await connectOmegaMcpServers(sonarServers);
+const { runtime, mcp } = await createRuntimeSetup();
 
 try {
-  for (const tool of mcp.tools) {
-    tools.register(tool);
-  }
-
-  console.log(
-    "Connected MCP tools:",
-    mcp.tools.map(tool => tool.name)
-  );
-
-  // Keep external actions blocked unless explicitly approved.
-  const allowedReadOnlyTools = new Set([
-    "search_docs",
-    "sonarcloud_issues"
-  ]);
-
-  const approvalGuardrail: GuardrailCheck = {
-    id: "approval-for-external-actions",
-    executionMode: "blocking",
-
-    check: ({ stage, tool }) => {
-      if (stage !== "tool_call" || !tool) {
-        return { action: "pass" };
-      }
-
-      if (allowedReadOnlyTools.has(tool.name)) {
-        return { action: "pass" };
-      }
-
-      return {
-        action: "block",
-        reason: `Tool "${tool.name}" is not approved for execution.`,
-        message: "This operation is blocked pending human approval."
-      };
-    }
-  };
-
-  const runtime = new OmegaRuntime({
-    providers,
-    tools,
-    skills,
-    guardrailChecks: [approvalGuardrail]
-  });
-
-  // Use exactly the same persistent store as durable-runner.ts.
   const store = new FileDurableRunStore(
     ".omega/durable-runs.json"
   );
@@ -99,7 +18,6 @@ try {
     store
   });
 
-  // Worker-only mode: does not submit another job.
   const worker = new DurableRunWorker({
     controller,
     workerId: "night-crew-recovery-worker-1",
@@ -113,10 +31,7 @@ try {
   const result = await worker.run();
 
   console.log("Recovery worker stopped.");
-  console.log(
-    "Worker summary:",
-    JSON.stringify(result, null, 2)
-  );
+  console.log("Worker summary:", JSON.stringify(result, null, 2));
 
   const savedRuns = await store.list();
 
