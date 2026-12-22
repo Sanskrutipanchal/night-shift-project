@@ -4,13 +4,13 @@ import {
   SkillRegistry,
   ToolRegistry,
   loadOmegaMcpServers,
-  connectOmegaMcpServers,
-  type GuardrailCheck
+  connectOmegaMcpServers
 } from "@future-agi/omega-core";
 
 import { scaffoldTools } from "../tools.js";
 import { scaffoldSkills } from "../skills.js";
 import { TirionModelProvider } from "./tirion-model-provider.js";
+import { createApprovalGuardrail } from "./approval-guardrail.js";
 
 export async function createRuntimeSetup() {
   const providers = new ProviderRegistry()
@@ -44,30 +44,7 @@ export async function createRuntimeSetup() {
     tools.register(tool);
   }
 
-  const allowedReadOnlyTools = new Set([
-    "search_docs",
-    "sonarcloud_issues"
-  ]);
-
-  const approvalGuardrail: GuardrailCheck = {
-    id: "approval-for-external-actions",
-    executionMode: "blocking",
-    check: ({ stage, tool }) => {
-      if (stage !== "tool_call" || !tool) {
-        return { action: "pass" };
-      }
-
-      if (allowedReadOnlyTools.has(tool.name)) {
-        return { action: "pass" };
-      }
-
-      return {
-        action: "block",
-        reason: `Tool "${tool.name}" is not approved for execution.`,
-        message: "This operation is blocked pending human approval."
-      };
-    }
-  };
+  const approvalGuardrail = createApprovalGuardrail();
 
   const runtime = new OmegaRuntime({
     providers,

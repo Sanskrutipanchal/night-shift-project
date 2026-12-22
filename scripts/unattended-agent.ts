@@ -1,4 +1,4 @@
-
+import { createApprovalGuardrail } from "./approval-guardrail.js";
 import { appendFile, mkdir } from "node:fs/promises";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -58,24 +58,7 @@ for (const tool of scaffoldTools) tools.register(tool);
 const skills = new SkillRegistry();
 for (const skill of scaffoldSkills) skills.register(skill);
 
-const guardrail: GuardrailCheck = {
-  id: "approval-for-external-actions",
-  executionMode: "blocking",
-  check: ({ stage, tool }) => {
-    if (stage !== "tool_call" || !tool) {
-      return { action: "pass" };
-    }
-
-    if (["search_docs", "sonarcloud_issues"].includes(tool.name)) {
-      return { action: "pass" };
-    }
-
-    return {
-      action: "block",
-      reason: "Unattended execution permits read-only tools only."
-    };
-  }
-};
+const guardrail = createApprovalGuardrail();
 
 const runtime = new OmegaRuntime({
   providers,
