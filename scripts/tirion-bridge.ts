@@ -1,3 +1,4 @@
+import path from "node:path";
 import { spawn } from "node:child_process";
 
 export interface TirionResult {
@@ -15,9 +16,14 @@ export async function runTirionPrompt(
   }
 
   return new Promise((resolve, reject) => {
-    const child = spawn(
-      "tirion",
-      [
+    const tirionExecutable = process.env.TIRION_EXECUTABLE;
+
+    if (!tirionExecutable || !path.isAbsolute(tirionExecutable)) {
+    throw new Error("TIRION_EXECUTABLE must be an absolute path.");
+}
+
+  const child = spawn(
+  tirionExecutable,      [
         "--prompt",
         prompt,
         "--format",
