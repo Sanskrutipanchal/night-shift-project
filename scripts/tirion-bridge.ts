@@ -8,7 +8,7 @@ export interface TirionResult {
 
 export async function runTirionPrompt(
   prompt: string,
-  timeoutMs = 120_000
+  timeoutMs = 300_000
 ): Promise<TirionResult> {
   if (!prompt.trim()) {
     throw new Error("Tirion prompt cannot be empty.");
